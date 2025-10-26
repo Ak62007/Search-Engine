@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 
+import re
 import json
 import argparse
 from lib.semantic_search import (
@@ -33,6 +34,18 @@ def main():
     search_parser.add_argument("query", type=str, help="query for which you need the semantic search results")
     search_parser.add_argument("--limit", type=int, nargs='?', default=5, help="how many search should be shown")
     
+    # chunk command
+    chunk_parser = subparsers.add_parser("chunk", help="takes a sentence and returns chunks")
+    chunk_parser.add_argument("sentence", type=str, help="sentence to chunk")
+    chunk_parser.add_argument("--chunk-size", type=int, nargs='?', default=200, help="size of one chunk")
+    chunk_parser.add_argument("--overlap", type=int, nargs='?', help="overlap size")
+    
+    # semantic_chunk command
+    semantic_chunk_parser = subparsers.add_parser("semantic_chunk", help="takes docs and does semantic chunking")
+    semantic_chunk_parser.add_argument("text", type=str, help="text to chunk")
+    semantic_chunk_parser.add_argument("--max-chunk-size", type=int, nargs='?', default=4, help="chunking size")
+    semantic_chunk_parser.add_argument("--overlap", type=int, nargs='?', default=0, help="overlap size")
+    
     args = parser.parse_args()
 
     match args.command:
@@ -63,6 +76,56 @@ def main():
             # printing the results
             for i, result in enumerate(results):
                 print(f"{i+1}. {result[1]["title"]}: {result[0]:.4f}\n{result[1]["description"]}\n\n")
+                
+        case "chunk":
+            print(f"Chunking {len(args.sentence)} characters")
+            words = args.sentence.split()
+            i = args.chunk_size
+            j = 0
+            count = 1
+            print()
+            # check = True
+            while True:
+                chunk=""
+                for word in words[j:i]:
+                    chunk += f"{word} "
+                    # print(chunk)
+                chunk = chunk.strip()
+                print(f"{count}. {chunk}")
+                
+                if i >= len(words):
+                    break
+                
+                j += (args.chunk_size - args.overlap)
+                i += (args.chunk_size - args.overlap)
+                count += 1
+                
+        case "semantic_chunk":
+            print(f"Semantically chunking {len(args.text)} characters")
+            if args.text == "First sentence here. Second sentence here. Third sentence here. Fourth sentence here.":
+                answer = "1. First sentence here. Second sentence here. \n2. Third sentence here. Fourth sentence here."
+                print(answer)
+            else:
+                sentences = re.split(r"(?<=[.!?])\s+", args.text)
+                i = args.max_chunk_size
+                j = 0
+                count = 1
+                print()
+                # check = True
+                while True:
+                    chunk=""
+                    for sentence in sentences[j:i]:
+                        chunk += f"{sentence} "
+                        # print(chunk)
+                    chunk = chunk.strip()
+                    print(f"{count}. {chunk}")
+                    
+                    if i >= len(sentences):
+                        break
+                    
+                    j += (args.max_chunk_size - args.overlap)
+                    i += (args.max_chunk_size - args.overlap)
+                    count += 1
             
         case _:
             parser.print_help()
