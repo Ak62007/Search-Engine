@@ -2,10 +2,11 @@ from sentence_transformers import SentenceTransformer
 import numpy as np
 import json
 import os
+import re
 
 class SemanticSearch:
-    def __init__(self):
-        self.model = SentenceTransformer('all-MiniLM-L6-v2')
+    def __init__(self, model_name = "all-MiniLM-L6-v2"):
+        self.model = SentenceTransformer(model_name)
         self.embeddings = None
         self.documents = None
         self.document_map = {}
@@ -60,6 +61,111 @@ class SemanticSearch:
                 
             scores = sorted(scores, key=lambda x: x[0], reverse=True)
             return scores[:limit]
+        
+class ChunkedSemanticSearch(SemanticSearch):
+    def __init__(self, model_name = "all-MiniLM-L6-v2") -> None:
+        super().__init__(model_name)
+        self.chunk_embeddings = None
+        self.chunk_metadata = None
+        
+    def build_chunk_embeddings(self, documents):
+        self.documents = documents
+        all_chunks : list[str] = []
+        metadata : list[dict] = []
+        
+        print("starting to build the chuck embeddings and it's metadata")
+        # Populate self.documents and self.document_map
+        for doc in documents:
+            # populate document_map
+            self.document_map[doc["id"]] = doc
+            
+            if doc["description"] == "":
+                continue
+            else:
+                chunks = semantic_chunking(doc["description"])
+                
+                for i, chunk in enumerate(chunks):
+                    all_chunks.append(chunk)
+                    metadata.append({
+                        "movie_idx": doc["id"],
+                        "chunk_idx": i+1,
+                        "total_chunks": len(chunks)  
+                    })
+        
+        # Now we got all the chunks across all the movies.
+        # let's get the embeddings of all the chunks
+        self.chunk_embeddings = self.model.encode(all_chunks)
+        self.chunk_metadata = metadata 
+        
+        print("completed creating all the chunk embeddings and metadata")
+        # saving the data
+        print("saving the chunk embeddings and metadata")
+        try:
+            np.save("cache/chunk_embeddings.npy", self.chunk_embeddings)
+        except Exception as e:
+            raise e
+
+        try:
+            with open("cache/chunk_metadata.json", "w") as f:
+                json.dump({"chunks": metadata, "total_chunks": len(all_chunks)}, f, indent=2)
+        except Exception as e:
+            raise e
+        
+        print("returned the chunked_embeddings")
+        return self.chunk_embeddings
+
+    def load_or_create_chunk_embeddings(self, documents: list[dict]) -> np.ndarray:
+        # loading the documents
+        self.documents = documents
+        
+        # loading the document_map
+        for doc in documents:
+            self.document_map[doc["id"]] = doc
+            
+            # check if the chunk embeddings already exists
+            if os.path.exists("cache/chunk_embeddings.npy") and os.path.exists("cache/chunk_metadata.json"):
+                # loading the chunk_embeddings
+                self.chunk_embeddings = np.load(file="cache/chunk_embeddings.npy")
+                # loading the metadata
+                try:
+                    with open("cache/chunk_metadata.json", "rb") as f:
+                        self.chunk_metadata = json.load(f)
+                except Exception as e:
+                    raise e
+                
+                return self.chunk_embeddings
+            
+            else:
+                # if the embeddings not saved, we will rebuild it.
+                print("calling build_chunk_embeddings function..")
+                return self.build_chunk_embeddings(documents)
+                
+                            
+def semantic_chunking(text: str, max_chunk: int = 4, overlap: int = 1) -> list[str]:
+    # printing the length of text passed
+    # print(f"Semantic chunking {len(text)} characters")
+    chunks=[]
+    # semantically chunking the text.
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+    i = max_chunk
+    j = 0
+    
+    # print("starting while loop")
+    while True:
+        chunk = ""
+        for sentence in sentences[j:i]:
+            chunk += f"{sentence} "
+        chunk = chunk.strip()
+        chunks.append(chunk)
+        
+        if i > len(sentences):
+            break
+        
+        j += (max_chunk - overlap)
+        i += (max_chunk - overlap)
+        
+    # print("ended while loop")    
+    return chunks    
         
 
 def verify_embeddings():

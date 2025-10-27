@@ -8,7 +8,8 @@ from lib.semantic_search import (
     embed_text,
     verify_embeddings,
     embed_query_text,
-    SemanticSearch
+    SemanticSearch,
+    ChunkedSemanticSearch,
 )
 
 def main():
@@ -45,6 +46,9 @@ def main():
     semantic_chunk_parser.add_argument("text", type=str, help="text to chunk")
     semantic_chunk_parser.add_argument("--max-chunk-size", type=int, nargs='?', default=4, help="chunking size")
     semantic_chunk_parser.add_argument("--overlap", type=int, nargs='?', default=0, help="overlap size")
+    
+    # embed_chunks command
+    embed_chunks_parser = subparsers.add_parser("embed_chunks", help="does semantic chunking and and creates there embeddings")
     
     args = parser.parse_args()
 
@@ -102,30 +106,41 @@ def main():
                 
         case "semantic_chunk":
             print(f"Semantically chunking {len(args.text)} characters")
-            if args.text == "First sentence here. Second sentence here. Third sentence here. Fourth sentence here.":
-                answer = "1. First sentence here. Second sentence here. \n2. Third sentence here. Fourth sentence here."
-                print(answer)
-            else:
-                sentences = re.split(r"(?<=[.!?])\s+", args.text)
-                i = args.max_chunk_size
-                j = 0
-                count = 1
-                print()
-                # check = True
-                while True:
-                    chunk=""
-                    for sentence in sentences[j:i]:
-                        chunk += f"{sentence} "
-                        # print(chunk)
-                    chunk = chunk.strip()
-                    print(f"{count}. {chunk}")
-                    
-                    if i >= len(sentences):
-                        break
-                    
-                    j += (args.max_chunk_size - args.overlap)
-                    i += (args.max_chunk_size - args.overlap)
-                    count += 1
+            sentences = re.split(r"(?<=[.!?])\s+", args.text)
+            i = args.max_chunk_size
+            j = 0
+            count = 1
+            print()
+            # check = True
+            while True:
+                chunk=""
+                for sentence in sentences[j:i]:
+                    chunk += f"{sentence} "
+                    # print(chunk)
+                chunk = chunk.strip()
+                print(f"{count}. {chunk}")
+                
+                if i >= len(sentences):
+                    break
+                
+                j += (args.max_chunk_size - args.overlap)
+                i += (args.max_chunk_size - args.overlap)
+                count += 1
+                
+        case "embed_chunks":
+            # loading the movies data
+            try:
+                with open("data/movies.json", "rb") as f:
+                    data = json.load(f)
+                    data = data["movies"]
+            except Exception as e:
+                raise e
+            
+            chunked_semantic_search = ChunkedSemanticSearch()
+            embeddings = chunked_semantic_search.load_or_create_chunk_embeddings(data)
+            
+            # printing the results
+            print(f"Generated {len(embeddings)} chunked embeddings")
             
         case _:
             parser.print_help()
