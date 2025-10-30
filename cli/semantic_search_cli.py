@@ -8,8 +8,9 @@ from lib.semantic_search import (
     embed_text,
     verify_embeddings,
     embed_query_text,
+    embed_chunks_command,
+    search_chunked_command,
     SemanticSearch,
-    ChunkedSemanticSearch,
 )
 
 def main():
@@ -50,6 +51,11 @@ def main():
     # embed_chunks command
     embed_chunks_parser = subparsers.add_parser("embed_chunks", help="does semantic chunking and and creates there embeddings")
     
+    # search_chunked command
+    search_chunked_parser = subparsers.add_parser("search_chunked", help="search the revelant results for a query using semantic chunked results")
+    search_chunked_parser.add_argument("query", type=str, help="query to search for")
+    search_chunked_parser.add_argument("--limit", type=int, nargs='?', default=5, help="no of results you want")
+    
     args = parser.parse_args()
 
     match args.command:
@@ -79,7 +85,7 @@ def main():
             
             # printing the results
             for i, result in enumerate(results):
-                print(f"{i+1}. {result[1]["title"]}: {result[0]:.4f}\n{result[1]["description"]}\n\n")
+                print(f"{i+1}. {result[1]['title']}: {result[0]:.4f}\n{result[1]['description']}\n\n")
                 
         case "chunk":
             print(f"Chunking {len(args.sentence)} characters")
@@ -128,19 +134,17 @@ def main():
                 count += 1
                 
         case "embed_chunks":
-            # loading the movies data
-            try:
-                with open("data/movies.json", "rb") as f:
-                    data = json.load(f)
-                    data = data["movies"]
-            except Exception as e:
-                raise e
-            
-            chunked_semantic_search = ChunkedSemanticSearch()
-            embeddings = chunked_semantic_search.load_or_create_chunk_embeddings(data)
+            embeddings = embed_chunks_command()
             
             # printing the results
             print(f"Generated {len(embeddings)} chunked embeddings")
+            
+        case "search_chunked":
+            results = search_chunked_command(args.query, args.limit)
+            
+            for i, result in enumerate(results):
+                print(f"\n{i}. {result["title"]} (score: {result["score"]:.4f})")
+                print(f"   {result["document"]}...")
             
         case _:
             parser.print_help()
