@@ -10,6 +10,7 @@ from lib.semantic_search import (
     embed_query_text,
     embed_chunks_command,
     search_chunked_command,
+    semantic_chunk,
     SemanticSearch,
 )
 
@@ -112,26 +113,32 @@ def main():
                 
         case "semantic_chunk":
             print(f"Semantically chunking {len(args.text)} characters")
-            sentences = re.split(r"(?<=[.!?])\s+", args.text)
-            i = args.max_chunk_size
-            j = 0
-            count = 1
-            print()
-            # check = True
-            while True:
-                chunk=""
-                for sentence in sentences[j:i]:
-                    chunk += f"{sentence} "
-                    # print(chunk)
-                chunk = chunk.strip()
-                print(f"{count}. {chunk}")
+            
+            chunks = semantic_chunk(args.text, args.max_chunk_size, args.overlap)
+            for i, chunk in enumerate(chunks):
+                print(f"{i+1}. {chunk}")
+            
+            
+            # sentences = re.split(r"(?<=[.!?])\s+", args.text)
+            # i = args.max_chunk_size
+            # j = 0
+            # count = 1
+            # print()
+            # # check = True
+            # while True:
+            #     chunk=""
+            #     for sentence in sentences[j:i]:
+            #         chunk += f"{sentence} "
+            #         # print(chunk)
+            #     chunk = chunk.strip()
+            #     print(f"{count}. {chunk}")
                 
-                if i >= len(sentences):
-                    break
+            #     if i >= len(sentences):
+            #         break
                 
-                j += (args.max_chunk_size - args.overlap)
-                i += (args.max_chunk_size - args.overlap)
-                count += 1
+            #     j += (args.max_chunk_size - args.overlap)
+            #     i += (args.max_chunk_size - args.overlap)
+            #     count += 1
                 
         case "embed_chunks":
             embeddings = embed_chunks_command()

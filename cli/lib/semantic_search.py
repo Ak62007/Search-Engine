@@ -194,18 +194,29 @@ class ChunkedSemanticSearch(SemanticSearch):
         
 def semantic_chunk(
     text: str,
-    max_chunk_size: int = 4,
-    overlap: int = 1,
+    max_chunk_size: int = DEFAULT_SEMANTIC_CHUNK_SIZE,
+    overlap: int = DEFAULT_CHUNK_OVERLAP,
 ) -> list[str]:
-    sentences = re.split(r"(?<=[.!?])\s+", text)
-    chunks = []
-    i = 0
-    n_sentences = len(sentences)
-    while i < n_sentences - overlap:
-        chunk_sentences = sentences[i : i + max_chunk_size]
-        chunks.append(" ".join(chunk_sentences))
-        i += max_chunk_size - overlap
-    return chunks
+    text = text.strip()
+    if text != '':
+        sentences = re.split(r"(?<=[.!?])\s+", text)
+        if len(sentences) == 1:
+            if not (sentences[0].endswith('.') or sentences[0].endswith('?') or sentences[0].endswith('!')):
+                return sentences
+            else:
+                return sentences
+        chunks = []
+        i = 0
+        n_sentences = len(sentences)
+        while i < n_sentences - overlap:
+            chunk_sentences = sentences[i : i + max_chunk_size]
+            chunk = " ".join(chunk_sentences).strip()
+            if chunk != "":
+                chunks.append(chunk)
+            i += max_chunk_size - overlap
+        return chunks
+    else:
+        return []
 
 def verify_embeddings():
     ss = SemanticSearch()
