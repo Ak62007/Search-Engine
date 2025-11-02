@@ -14,3 +14,6 @@ wheels/
 
 # CACHE
 /cache
+
+# env
+.env
