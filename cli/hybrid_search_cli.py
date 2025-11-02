@@ -1,4 +1,5 @@
 import argparse
+from hybrid_search import weighted_search_command, rrf_search_command
 
 
 def main() -> None:
@@ -8,6 +9,18 @@ def main() -> None:
     # normalize command
     normalize_parser = subparsers.add_parser("normalize", help="given a list of scores it performs min-max normalization")
     normalize_parser.add_argument("scores", type=float, nargs="+", help="scores to normalize")
+    
+    # weighted-search command
+    weighted_search_parser = subparsers.add_parser("weighted-search", help="calculates the hybrid score and does hybrid search based on that")
+    weighted_search_parser.add_argument("query", type=str, help="provide the query for which we have to do the search")
+    weighted_search_parser.add_argument("--alpha", type=float, nargs='?', default=0.5, help="weight")
+    weighted_search_parser.add_argument("--limit", type=int, nargs='?', default=5, help="no of results to show")
+    
+    # rrf-search command
+    rrf_search_parser = subparsers.add_parser("rrf-search", help="calcalates the reciprocal rank fusion score")
+    rrf_search_parser.add_argument("query", type=str, help="provide the query for which we have to do the search")
+    rrf_search_parser.add_argument("--k", type=float, nargs='?', default=60, help="weight")
+    rrf_search_parser.add_argument("--limit", type=int, nargs='?', default=5, help="no of results to show")
 
     args = parser.parse_args()
 
@@ -26,8 +39,14 @@ def main() -> None:
                     for score in args.scores:
                         n_score = (score-min_score)/(max_score-min_score)
                         result.append(n_score)
-                        print(f"* {n_score:.4f}")    
-        
+                        print(f"* {n_score:.4f}")
+                        
+        case "weighted-search":
+            weighted_search_command(query=args.query, alpha=args.alpha, limit=args.limit)
+            
+        case "rrf-search":
+            rrf_search_command(query=args.query, k=args.k, limit=args.limit)
+                
         case _:
             print("Hybrid Search CLI")
             parser.print_help()
