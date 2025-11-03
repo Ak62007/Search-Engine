@@ -156,5 +156,7 @@ def rrf_search_command(query, k=60, limit=10):
     
     results = hs.rrf_search(query, k, limit)
     
-    for i, result in enumerate(results):
-        print(f"{i+1}. {result[1]["movie"]["title"]}\nRRF Score: {result[1]["rrf_score"]:.4f}\nBM25 Rank: {result[1]["bm_rank"]}, Semantic Rank: {result[1]["css_rank"]}\n{result[1]["movie"]["description"][:100]}")
+    # for i, result in enumerate(results):
+    #     print(f"{i+1}. {result[1]["movie"]["title"]}\nRRF Score: {result[1]["rrf_score"]:.4f}\nBM25 Rank: {result[1]["bm_rank"]}, Semantic Rank: {result[1]["css_rank"]}\n{result[1]["movie"]["description"][:100]}")
+    
+    return results
