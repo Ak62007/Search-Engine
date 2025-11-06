@@ -32,6 +32,7 @@ def main() -> None:
     rrf_search_parser.add_argument("--limit", type=int, nargs='?', default=5, help="no of results to show")
     rrf_search_parser.add_argument("--enhance", type=str, choices=["spell", "rewrite", "expand"], help="Query enhancement method")
     rrf_search_parser.add_argument("--rerank-method", type=str, choices=["individual", "batch", "cross_encoder"], help="performs reranking after hybrid search")
+    rrf_search_parser.add_argument("--evaluate", action="store_true", help="runs the evaluation")
 
     args = parser.parse_args()
 
@@ -56,11 +57,53 @@ def main() -> None:
             weighted_search_command(query=args.query, alpha=args.alpha, limit=args.limit)
             
         case "rrf-search":
-            # getting the enhanced query
-            enhanced_query = enhance(query=args.query, type=args.enhance, client=client)
             
-            # performing rrf_search and re ranking
-            re_rank(type=args.rerank_method, query=enhanced_query, k=args.k, limit=args.limit, client=client)
+            if args.evaluate:
+                
+                # getting the enhanced query
+                enhanced_query = enhance(query=args.query, type=args.enhance, client=client)
+                
+                # performing rrf_search and re ranking
+                final_results = re_rank(type=args.rerank_method, query=enhanced_query, k=args.k, limit=args.limit, client=client)
+                
+                formatted_results = [f"Title: {result[1]["movie"]["title"]} - Description: {result[1]["movie"]["description"]}" for result in final_results]
+                
+                system_prompt = f"""Rate how relevant each result is to this query on a 0-3 scale:
+
+                Query: "{args.query}"
+
+                Results:
+                {chr(10).join(formatted_results)}
+
+                Scale:
+                - 3: Highly relevant
+                - 2: Relevant
+                - 1: Marginally relevant
+                - 0: Not relevant
+
+                Do NOT give any numbers out than 0, 1, 2, or 3.
+
+                Return ONLY the scores in the same order you were given the documents. Return a valid JSON list, nothing else. For example:
+
+                [2, 0, 3, 2, 0, 1], NOTHING ELSE JUS A LIST OF SCORES FOR THE LIST OF SEARCH RESULTS. NOTHING LIKE ```JSON [..]``` JUST THE LIST OF SCORE NOTHING ELSE.
+                
+                """
+                
+                response = client.models.generate_content(model="gemini-2.0-flash-001", contents=system_prompt)
+                
+                # print(response)
+                
+                response = json.loads(response.text)
+                
+                for i, result in enumerate(final_results):
+                    print(f"{result[1]["movie"]["title"]}: {response[i]}/3")
+                    
+            else:
+                # getting the enhanced query
+                enhanced_query = enhance(query=args.query, type=args.enhance, client=client)
+                
+                # performing rrf_search and re ranking
+                re_rank(type=args.rerank_method, query=enhanced_query, k=args.k, limit=args.limit, client=client)
                     
         case _:
             print("Hybrid Search CLI")

@@ -21,12 +21,15 @@ def main():
         questions = questions["test_cases"]
         
     for question in questions:
-        # # enhancing the query
-        # enhanced_query = enhance(query=question["query"], type="rewrite", client=client)
+        
+        # enhancing the query
+        enhanced_query = enhance(query=question["query"], type="rewrite", client=client)
+        
         
         # running rrf_search
-        results = re_rank(type='cross_encoder', query=question["query"], k=60, limit=limit, client=client)
+        results = re_rank(type='cross_encoder', query=enhanced_query, k=60, limit=limit, client=client)
         
+                
         # getting the retreived titles
         r_titles = [result[1]["movie"]["title"] for result in results]
         

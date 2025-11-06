@@ -159,12 +159,17 @@ def rrf_search_command(query, k=60, limit=10):
     
     results = hs.rrf_search(query, k, limit)
     
+    # print("rrf_search Results: ")
+    
     # for i, result in enumerate(results):
-    #     print(f"{i+1}. {result[1]["movie"]["title"]}\nRRF Score: {result[1]["rrf_score"]:.4f}\nBM25 Rank: {result[1]["bm_rank"]}, Semantic Rank: {result[1]["css_rank"]}\n{result[1]["movie"]["description"][:100]}")
+    #     print(f"\n{i+1}. {result[1]["movie"]["title"]}\nRRF Score: {result[1]["rrf_score"]:.4f}\nBM25 Rank: {result[1]["bm_rank"]}, Semantic Rank: {result[1]["css_rank"]}\n{result[1]["movie"]["description"][:100]}")
     
     return results
 
 def enhance(query: str, type: Literal["spell", "rewrite", "expand"], client) -> str:
+    
+    # print(f"Original Query: {query}")
+    
     if type == 'spell':
         system_prompt = f"""Fix any spelling errors in this movie search query.
 
@@ -177,6 +182,8 @@ def enhance(query: str, type: Literal["spell", "rewrite", "expand"], client) -> 
         response = client.models.generate_content(model="gemini-2.0-flash-001", contents=system_prompt)
         
         enhanced_query = response.text
+        
+        print(f"Enhanced Query: {enhanced_query}")
         
         return enhanced_query
         
@@ -204,6 +211,8 @@ def enhance(query: str, type: Literal["spell", "rewrite", "expand"], client) -> 
         
         enhanced_query = response.text
         
+        print(f"Enhanced Query: {enhanced_query}")
+        
         return enhanced_query
         
     elif type == "expand":
@@ -224,6 +233,8 @@ def enhance(query: str, type: Literal["spell", "rewrite", "expand"], client) -> 
         response = client.models.generate_content(model="gemini-2.0-flash-001", contents=system_prompt)
         
         enhanced_query = response.text
+        
+        print(f"Enhanced Query: {enhanced_query}")
         
         return enhanced_query
     
@@ -270,10 +281,10 @@ def re_rank(type: Literal["individual", "batch", "cross_encoder", ""], query: st
         final_results = sorted(final_ranking, key=lambda x : x["final_score"], reverse=True)
         final_results = final_results[:limit]
         
-        print(f"Reranking top {limit} results using individual method...")
-        print(f"Reciprocal Rank Fusion Results for {query} (k={k}):")
-        for i, result in enumerate(final_results):
-            print(f"{i+1}. {result["info"][1]["movie"]["title"]}\nRerank Score: {result["final_score"]}\nRRF Score: {result["info"][1]["rrf_score"]:.4f}\nBM25 Rank: {result["info"][1]["bm_rank"]}, Semantic Rank: {result["info"][1]["css_rank"]}\n{result["info"][1]["movie"]["description"][:100]}")
+        # print(f"\nReranking top {limit} results using individual method...")
+        # print(f"Reciprocal Rank Fusion Results for {query} (k={k}):")
+        # for i, result in enumerate(final_results):
+        #     print(f"{i+1}. {result["info"][1]["movie"]["title"]}\nRerank Score: {result["final_score"]}\nRRF Score: {result["info"][1]["rrf_score"]:.4f}\nBM25 Rank: {result["info"][1]["bm_rank"]}, Semantic Rank: {result["info"][1]["css_rank"]}\n{result["info"][1]["movie"]["description"][:100]}")
             
         return [movie["info"] for movie in final_results]
         
@@ -306,8 +317,8 @@ def re_rank(type: Literal["individual", "batch", "cross_encoder", ""], query: st
         
         final_results = final_results[:limit]
         
-        for i, result in enumerate(final_results):
-            print(f"{i+1}. {result[1]["movie"]["title"]}\nRRF Score: {result[1]["rrf_score"]:.4f}\nBM25 Rank: {result[1]["bm_rank"]}, Semantic Rank: {result[1]["css_rank"]}\n{result[1]["movie"]["description"][:100]}")
+        # for i, result in enumerate(final_results):
+        #     print(f"\n{i+1}. {result[1]["movie"]["title"]}\nRRF Score: {result[1]["rrf_score"]:.4f}\nBM25 Rank: {result[1]["bm_rank"]}, Semantic Rank: {result[1]["css_rank"]}\n{result[1]["movie"]["description"][:100]}")
             
         return final_results
             
@@ -330,7 +341,7 @@ def re_rank(type: Literal["individual", "batch", "cross_encoder", ""], query: st
         
         final_results = []
         
-        # print(f"Reranking top {limit} results using cross_encoder method...")
+        # print(f"\nReranking top {limit} results using cross_encoder method...")
         # print(f"Reciprocal Rank Fusion Results for {query} (k={k}):")
         for i, score in enumerate(scores):
             final_results.append(results[score["id"]])
