@@ -183,7 +183,7 @@ def enhance(query: str, type: Literal["spell", "rewrite", "expand"], client) -> 
         
         enhanced_query = response.text
         
-        print(f"Enhanced Query: {enhanced_query}")
+        # print(f"Enhanced Query: {enhanced_query}")
         
         return enhanced_query
         
@@ -211,7 +211,7 @@ def enhance(query: str, type: Literal["spell", "rewrite", "expand"], client) -> 
         
         enhanced_query = response.text
         
-        print(f"Enhanced Query: {enhanced_query}")
+        # print(f"Enhanced Query: {enhanced_query}")
         
         return enhanced_query
         
@@ -234,7 +234,7 @@ def enhance(query: str, type: Literal["spell", "rewrite", "expand"], client) -> 
         
         enhanced_query = response.text
         
-        print(f"Enhanced Query: {enhanced_query}")
+        # print(f"Enhanced Query: {enhanced_query}")
         
         return enhanced_query
     
